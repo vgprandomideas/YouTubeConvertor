@@ -43,7 +43,7 @@ if st.button("Convert to MP3", disabled=not allowed):
                         return "Only recorded videos up to 20 hours are supported."
                     if duration is None and not incomplete:
                         return "Unable to verify duration."
-                opts={"format":"bestaudio/best","noplaylist":True,"outtmpl":str(Path(tmp)/"audio.%(ext)s"),"match_filter":duration_filter,"progress_hooks":[progress],"postprocessors":[{"key":"FFmpegExtractAudio","preferredcodec":"mp3","preferredquality":str(rate)}],"socket_timeout":60,"retries":3,"quiet":True}
+                opts={"format":"bestaudio/best","noplaylist":True,"outtmpl":str(Path(tmp)/"audio.%(ext)s"),"match_filter":duration_filter,"progress_hooks":[progress],"postprocessors":[{"key":"FFmpegExtractAudio","preferredcodec":"mp3","preferredquality":str(rate)}],"js_runtimes":{"node":{}},"socket_timeout":60,"retries":3,"quiet":True}
                 if mode=="YouTube URL":
                     with yt_dlp.YoutubeDL(opts) as ydl:
                         info=ydl.extract_info(url,download=True)
@@ -68,7 +68,10 @@ if st.button("Convert to MP3", disabled=not allowed):
                 st.session_state["mp3_result"]=path.read_bytes()
                 st.session_state["mp3_name"]=info.get("id","audio")+".mp3"
         except Exception as e:
-            st.error(str(e))
+            if "403" in str(e):
+                st.error("YouTube refused the media request (HTTP 403). Try another authorized video or upload an original media file. Cloud server restrictions may prevent URL conversion.")
+            else:
+                st.error(str(e))
 
 if "mp3_result" in st.session_state:
     st.download_button("Download MP3",data=st.session_state["mp3_result"],file_name=st.session_state["mp3_name"],mime="audio/mpeg",on_click="ignore")
