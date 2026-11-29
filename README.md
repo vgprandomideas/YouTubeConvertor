@@ -1,3 +1,3 @@
 # YouTubeConvertor
 
-Streamlit MP3 converter for authorized YouTube videos up to 10 hours. Deploy app.py on Streamlit Community Cloud or run locally with `streamlit run app.py` after installing requirements and FFmpeg. Cloud memory limits and YouTube server blocking may prevent long conversions. The download is buffered in memory; use a dedicated VPS for reliable large-file processing. No live conversion has been verified.
+Convert authorized YouTube URLs or uploaded audio/video to MP3, up to 20 hours (72000 seconds). Upload ceiling is configured to 4096 MB; actual hosting RAM and proxy limits may be lower. Streamlit buffers uploads and downloads in RAM. For 20-hour high resolution videos exceeding the limit, use dedicated disk-backed hosting or extract audio locally first. Deploy app.py on Community Cloud or install dependencies and FFmpeg and run `streamlit run app.py`. Full-duration conversions have not been tested.
