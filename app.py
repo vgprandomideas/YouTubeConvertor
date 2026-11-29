@@ -15,7 +15,7 @@ url=st.text_input("YouTube video URL") if mode=="YouTube URL" else ""
 uploaded=st.file_uploader("Audio or video file",type=["mp4","mkv","mov","avi","webm","mp3","wav","m4a","aac","flac","ogg","opus"]) if mode=="Upload audio or video" else None
 st.caption("Large uploads require sufficient server RAM. Free cloud hosting may fail.")
 rate=st.selectbox("MP3 quality (kbps)", [64,128,192,256,320], index=1)
-st.caption("20-hour output: approximately %d MB" % (rate*9))
+st.caption("Output preserves the original duration. Maximum input: 20 hours.")
 allowed=st.checkbox("I have permission to download this content.")
 if st.button("Convert to MP3", disabled=not allowed):
     if mode=="Upload audio or video" and uploaded is None:
@@ -25,6 +25,8 @@ if st.button("Convert to MP3", disabled=not allowed):
     elif not shutil.which("ffmpeg"):
         st.error("FFmpeg is unavailable.")
     else:
+        st.session_state.pop("mp3_result",None)
+        st.session_state.pop("mp3_name",None)
         bar=st.progress(0)
         status=st.empty()
         def progress(d):
@@ -43,7 +45,7 @@ if st.button("Convert to MP3", disabled=not allowed):
                         return "Only recorded videos up to 20 hours are supported."
                     if duration is None and not incomplete:
                         return "Unable to verify duration."
-                opts={"format":"bestaudio/best","noplaylist":True,"outtmpl":str(Path(tmp)/"audio.%(ext)s"),"match_filter":duration_filter,"progress_hooks":[progress],"postprocessors":[{"key":"FFmpegExtractAudio","preferredcodec":"mp3","preferredquality":str(rate)}],"js_runtimes":{"node":{}},"socket_timeout":60,"retries":3,"quiet":True}
+                opts={"format":"bestaudio/best","noplaylist":True,"outtmpl":str(Path(tmp)/"audio.%(ext)s"),"match_filter":duration_filter,"progress_hooks":[progress],"postprocessors":[{"key":"FFmpegExtractAudio","preferredcodec":"mp3","preferredquality":str(rate)}],"js_runtimes":{"node":{}},"socket_timeout":60,"retries":3,"fragment_retries":5,"quiet":True}
                 if mode=="YouTube URL":
                     with yt_dlp.YoutubeDL(opts) as ydl:
                         info=ydl.extract_info(url,download=True)
@@ -63,6 +65,9 @@ if st.button("Convert to MP3", disabled=not allowed):
                 path=Path(tmp)/"audio.mp3"
                 if not path.exists():
                     raise RuntimeError("No audio produced. Check video availability and duration.")
+                if path.stat().st_size == 0:
+                    raise RuntimeError("Empty output file.")
+                st.caption("MP3 size: %.1f MB" % (path.stat().st_size / 1000000))
                 bar.progress(100)
                 status.success("Conversion complete")
                 st.session_state["mp3_result"]=path.read_bytes()
