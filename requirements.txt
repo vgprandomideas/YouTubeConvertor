@@ -1,0 +1,2 @@
+streamlit>=1.44
+yt-dlp[default]
